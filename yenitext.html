@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Köprü Lazer Efekti</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    background: transparent;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+  #sahne {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #panelAcKapat {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 99999;
+    background: #101810;
+    color: #55ff33;
+    border: 2px solid #55ff33;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #kontrolPaneli {
+    position: fixed;
+    top: 54px;
+    left: 14px;
+    width: 295px;
+    background: rgba(12, 14, 13, 0.96);
+    border: 1px solid #55ff33;
+    border-radius: 8px;
+    padding: 12px;
+    color: #ffffff;
+    font-size: 12px;
+    z-index: 99998;
+  }
+  .satir {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .satir:last-child { margin-bottom: 0; }
+  #isimKutusu {
+    width: 185px;
+    padding: 6px 8px;
+    background: #1c241c;
+    border: 1px solid #55ff33;
+    border-radius: 4px;
+    color: #7aff5c;
+    font-weight: bold;
+  }
+  input[type="range"] {
+    width: 135px;
+    accent-color: #55ff33;
+  }
+  button.kucukBtn {
+    background: #1c241c;
+    color: #7aff5c;
+    border: 1px solid #55ff33;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+  <button type="button" id="panelAcKapat" onclick="panelDegistir()">Paneli Aç / Kapat</button>
+
+  <div id="kontrolPaneli">
+    <div class="satir">
+      <label for="isimKutusu">İsim / Yazı:</label>
+      <input type="text" id="isimKutusu" value="MELİSA ♥ İBRAHİM" oninput="efektiYenile()" onkeyup="efektiYenile()">
+    </div>
+    <div class="satir">
+      <label for="efektHizi">Tarama Hızı:</label>
+      <input type="range" id="efektHizi" min="0.2" max="4" step="0.1" value="1.2">
+    </div>
+    <div class="satir">
+      <label for="yatay">Yatay Konum:</label>
+      <input type="range" id="yatay" min="5" max="95" value="52" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <label for="dikey">Dikey Konum:</label>
+      <input type="range" id="dikey" min="5" max="95" value="46" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <label for="boyut">Yazı Boyutu:</label>
+      <input type="range" id="boyut" min="24" max="140" value="54" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <label for="egim">Köprü Eğimi:</label>
+      <input type="range" id="egim" min="-45" max="45" value="-18" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <label for="perspektif">Perspektif:</label>
+      <input type="range" id="perspektif" min="-45" max="45" value="-12" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <label for="isinBoyu">Işın Uzunluğu:</label>
+      <input type="range" id="isinBoyu" min="150" max="1800" value="1150" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <label for="isinYonu">Işın Yönü:</label>
+      <input type="range" id="isinYonu" min="-45" max="45" value="22" oninput="cizimGuncelle()">
+    </div>
+    <div class="satir">
+      <span>Efekt Tekrarı:</span>
+      <button type="button" class="kucukBtn" onclick="efektiYenile()">Tekrar Oynat</button>
+    </div>
+  </div>
+
+  <canvas id="sahne"></canvas>
+
+  <script>
+    const canvas = document.getElementById("sahne");
+    const ctx = canvas.getContext("2d");
+
+    let acikHarfSayisi = 999; // İlk açılışta tam görünür başlar, yenilenince soldan sağa açılır
+
+    function panelDegistir() {
+      const panel = document.getElementById("kontrolPaneli");
+      if (panel.style.display === "none") {
+        panel.style.display = "block";
+      } else {
+        panel.style.display = "none";
+      }
+    }
+
+    function efektiYenile() {
+      acikHarfSayisi = 1;
+      cizimGuncelle();
+    }
+
+    function boyutlandir() {
+      canvas.width = window.innerWidth || 1920;
+      canvas.height = window.innerHeight || 1080;
+      cizimGuncelle();
+    }
+
+    function cizimGuncelle() {
+      if (!canvas.width || !canvas.height) {
+        canvas.width = window.innerWidth || 1920;
+        canvas.height = window.innerHeight || 1080;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const hamMetin = document.getElementById("isimKutusu").value;
+      const tamMetin = hamMetin && hamMetin.trim().length > 0 ? hamMetin.toLocaleUpperCase("tr-TR") : "ÖRNEK İSİM";
+      const gorunenMetin = tamMetin.slice(0, Math.min(tamMetin.length, acikHarfSayisi)) || tamMetin;
+
+      const fontBoyut = Number(document.getElementById("boyut").value) || 54;
+      const x = ((Number(document.getElementById("yatay").value) || 52) / 100) * canvas.width;
+      const y = ((Number(document.getElementById("dikey").value) || 46) / 100) * canvas.height;
+      const egimRad = ((Number(document.getElementById("egim").value) || 0) * Math.PI) / 180;
+      const perspRad = ((Number(document.getElementById("perspektif").value) || 0) * Math.PI) / 180;
+      const isinUzunlugu = Number(document.getElementById("isinBoyu").value) || 1150;
+      const isinRad = ((Number(document.getElementById("isinYonu").value) || 0) * Math.PI) / 180;
+
+      ctx.save();
+      ctx.font = `900 ${fontBoyut}px Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const olcum = ctx.measureText(gorunenMetin);
+      const yaziGenisligi = Math.max(olcum.width, 80);
+
+      // 1) Tekneden gelen ince yeşil lazer çizgileri (aşağı doğru tam uzanan)
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(egimRad);
+      ctx.transform(1, 0, Math.tan(perspRad), 1, 0, 0);
+
+      const cizgiSayisi = Math.max(24, Math.floor(yaziGenisligi / 14));
+      for (let i = 0; i <= cizgiSayisi; i++) {
+        const oran = i / cizgiSayisi;
+        const basX = -yaziGenisligi / 2 + oran * yaziGenisligi;
+        const basY = fontBoyut * 0.35;
+        const bitX = basX + (oran - 0.5) * 110 + Math.sin(isinRad) * isinUzunlugu;
+        const bitY = basY + Math.cos(isinRad) * isinUzunlugu;
+
+        const grad = ctx.createLinearGradient(basX, basY, bitX, bitY);
+        grad.addColorStop(0, "rgba(95, 255, 65, 0.48)");
+        grad.addColorStop(0.55, "rgba(60, 235, 35, 0.24)");
+        grad.addColorStop(1, "rgba(45, 215, 25, 0.06)");
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(basX, basY);
+        ctx.lineTo(bitX, bitY);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2) Köprüye yansıyan içi boş konturlu yeşil lazer yazı
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(egimRad);
+      ctx.transform(1, 0, Math.tan(perspRad), 1, 0, 0);
+
+      ctx.shadowColor = "#4dff26";
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = "#7aff5c";
+      ctx.lineWidth = Math.max(2.5, fontBoyut * 0.045);
+      ctx.strokeText(gorunenMetin, 0, 0);
+
+      ctx.shadowBlur = 5;
+      ctx.strokeStyle = "#d4ffca";
+      ctx.lineWidth = Math.max(1.2, fontBoyut * 0.018);
+      ctx.strokeText(gorunenMetin, 0, 0);
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    setInterval(() => {
+      const hamMetin = document.getElementById("isimKutusu").value || "";
+      const uzunluk = hamMetin.trim().length || 10;
+      if (acikHarfSayisi < uzunluk) {
+        acikHarfSayisi += 1;
+        cizimGuncelle();
+      }
+    }, 110);
+
+    window.addEventListener("resize", boyutlandir);
+    boyutlandir();
+  </script>
+</body>
+</html>
